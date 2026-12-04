@@ -3842,7 +3842,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         filtersView.setVisibility(View.GONE);
 
         floatingButtonContainer = new FrameLayout(context);
+        android.graphics.drawable.GradientDrawable sakuraFabBg = new android.graphics.drawable.GradientDrawable();
+        sakuraFabBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        sakuraFabBg.setColor(0xFF8B1E3F);
+        floatingButtonContainer.setBackground(sakuraFabBg);
         floatingButtonContainer.setVisibility(isInPreviewMode() || onlySelect && initialDialogsType != 10 || folderId != 0 ? View.GONE : View.VISIBLE);
+        contentView.setBackgroundColor(0xFFFBF7F5);
         contentView.addView(floatingButtonContainer, LayoutHelper.createFrame(56, 56, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.BOTTOM, LocaleController.isRTL ? 14 : 0, 0, LocaleController.isRTL ? 0 : 14, 14));
         floatingButtonContainer.setOnClickListener(v -> {
             if (parentLayout != null && parentLayout.isInPreviewMode()) {
@@ -3872,6 +3877,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         floatingButton = new RLottieImageView(context);
         floatingButton.setScaleType(ImageView.ScaleType.CENTER);
         floatingButton.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chats_actionIcon), PorterDuff.Mode.MULTIPLY));
+        floatingButton.setBackgroundColor(0xFF8B1E3F);
         if (initialDialogsType == DIALOGS_TYPE_WIDGET) {
             floatingButton.setImageResource(R.drawable.floating_check);
             floatingButtonContainer.setContentDescription(LocaleController.getString("Done", R.string.Done));
@@ -3897,9 +3903,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         updateFloatingButtonColor();
         floatingButtonContainer.addView(floatingButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        
+        floatingButtonContainer.setBackground(sakuraFabBg);
 
         floatingProgressView = new RadialProgressView(context);
         floatingProgressView.setProgressColor(Theme.getColor(Theme.key_chats_actionIcon));
+        floatingProgressView.setProgressColor(0xFF8B1E3F);
         floatingProgressView.setScaleX(0.1f);
         floatingProgressView.setScaleY(0.1f);
         floatingProgressView.setAlpha(0f);

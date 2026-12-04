@@ -263,7 +263,7 @@ public class ContactsActivity extends BaseFragment implements NotificationCenter
             public void onSearchExpand() {
                 searching = true;
                 if (floatingButtonContainer != null) {
-                    floatingButtonContainer.setVisibility(View.GONE);
+              floatingButtonContainer      .setVisibility(View.GONE);
                 }
                 if (sortItem != null) {
                     sortItem.setVisibility(View.GONE);

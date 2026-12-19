@@ -1,4 +1,4 @@
-name: Build release APK
+name: Build AyuGramTolin test APK
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    name: Build and verify APK
+    name: Build, sign and verify Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -31,84 +31,7 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Restore and validate signing key
-        env:
-          SIGNING_KEYSTORE_FILE_IN_BASE64: ${{ secrets.SIGNING_KEYSTORE_FILE_IN_BASE64 }}
-          SIGNING_KEY_STORE_PASSWORD: ${{ secrets.SIGNING_KEY_STORE_PASSWORD }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          CERT_KEY: ${{ secrets.CERT_KEY }}
-          MAPS_KEY: ${{ secrets.MAPS_KEY }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          if [ -z "${SIGNING_KEYSTORE_FILE_IN_BASE64:-}" ]; then
-            echo "::error::Missing GitHub Actions secret SIGNING_KEYSTORE_FILE_IN_BASE64. Add the Base64 content of TMessagesProj/config/my-release.jks."
-            exit 1
-          fi
-
-          STORE_PASSWORD="${SIGNING_KEY_STORE_PASSWORD:-${CERT_KEY:-}}"
-          KEY_PASSWORD="${SIGNING_KEY_PASSWORD:-${CERT_KEY:-}}"
-
-          if [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::Signing passwords are missing. Configure SIGNING_KEY_STORE_PASSWORD and SIGNING_KEY_PASSWORD (or legacy CERT_KEY)."
-            exit 1
-          fi
-
-          mkdir -p TMessagesProj/config
-          printf '%s' "$SIGNING_KEYSTORE_FILE_IN_BASE64" | base64 --decode > TMessagesProj/config/my-release.jks
-
-          if [ ! -s TMessagesProj/config/my-release.jks ]; then
-            echo "::error::Decoded keystore file is empty or invalid."
-            exit 1
-          fi
-
-          keytool -list -keystore TMessagesProj/config/my-release.jks -storepass "$STORE_PASSWORD" > /dev/null
-
-          KEY_ALIAS="${SIGNING_KEY_ALIAS:-}"
-          if [ -z "$KEY_ALIAS" ]; then
-            KEY_ALIAS="$(keytool -list -v -keystore TMessagesProj/config/my-release.jks -storepass "$STORE_PASSWORD" 2>/dev/null | awk -F': ' '/^Alias name:/{print $2; exit}')"
-          fi
-
-          if [ -z "$KEY_ALIAS" ]; then
-            echo "::error::Could not determine signing key alias. Configure SIGNING_KEY_ALIAS."
-            exit 1
-          fi
-
-          keytool -certreq \
-            -alias "$KEY_ALIAS" \
-            -keystore TMessagesProj/config/my-release.jks \
-            -storepass "$STORE_PASSWORD" \
-            -keypass "$KEY_PASSWORD" \
-            -file "$RUNNER_TEMP/signing-check.csr" \
-            -dname "CN=Ayugram CI validation" > /dev/null
-          rm -f "$RUNNER_TEMP/signing-check.csr"
-
-          MAPS_VALUE="${MAPS_KEY:-$(python3 -c 'import json; d=json.load(open("TMessagesProj/google-services.json")); print(next((k["current_key"] for c in d.get("client",[]) for k in c.get("api_key",[]) if k.get("current_key")), ""))')}"
-          if [ -z "$MAPS_VALUE" ]; then
-            echo "::warning::MAPS_KEY is empty and no Google API key was found in google-services.json. Map features may not work."
-          fi
-
-          cat > API_KEYS <<EOF
-          APP_ID = 6
-          APP_HASH = eb06d4abfb49dc3eeb1aeb98ae0f581e
-          MAPS_V2_API = $MAPS_VALUE
-          SIGNING_KEY_PASSWORD = $KEY_PASSWORD
-          SIGNING_KEY_ALIAS = $KEY_ALIAS
-          SIGNING_KEY_STORE_PASSWORD = $STORE_PASSWORD
-          EOF
-
-          KEY_SHA1="$(keytool -list -v -keystore TMessagesProj/config/my-release.jks -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" 2>/dev/null | awk -F': ' '/SHA1:/{print $2; exit}' | tr -d ':')"
-          if [ -n "$KEY_SHA1" ] && grep -qi "$KEY_SHA1" TMessagesProj/google-services.json; then
-            echo "Signing certificate fingerprint matches google-services.json."
-          else
-            echo "::warning::Signing certificate fingerprint was not found in google-services.json. Firebase OAuth/sign-in may not work until its SHA-1 fingerprint is registered."
-          fi
-
-          echo "Signing key restored and validated."
-
-      - name: Install build tools
+      - name: Install native build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y bison gcc make curl ninja-build unzip
@@ -116,31 +39,60 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses > /dev/null || true
 
-      - name: Build universal release APK
-        run: ./gradlew --no-daemon --no-configuration-cache --no-parallel assembleAfatRelease --stacktrace
-
-      - name: Verify APK output
+      - name: Prepare API keys
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find TMessagesProj/build/outputs/apk/afat/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          MAPS_VALUE="$(python3 -c 'import json; d=json.load(open("TMessagesProj/google-services.json")); print(next((k["current_key"] for c in d.get("client",[]) for k in c.get("api_key",[]) if k.get("current_key")), ""))')"
+          if [ -z "$MAPS_VALUE" ]; then
+            echo "::error::No Google Maps API key was found in google-services.json."
+            exit 1
+          fi
+          cat > API_KEYS <<EOF
+          APP_ID = 6
+          APP_HASH = eb06d4abfb49dc3eeb1aeb98ae0f581e
+          MAPS_V2_API = $MAPS_VALUE
+          EOF
+          echo "API_KEYS generated. No signing secret is required for this isolated debug build."
+
+      - name: Build isolated Tolin beta APK
+        run: ./gradlew --no-daemon --no-configuration-cache --no-parallel assembleBetaDebug --stacktrace
+
+      - name: Verify APK contents, package and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find TMessagesProj/build/outputs/apk/beta/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
           if [ -z "$APK" ]; then
-            echo "::error::Gradle finished without producing an APK."
+            echo "::error::Gradle completed without producing the expected betaDebug APK."
+            exit 1
+          fi
+          if [ ! -s "$APK" ]; then
+            echo "::error::APK file is empty."
             exit 1
           fi
           unzip -tqq "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          if [ -z "$APKSIGNER" ]; then
-            echo "::error::Android apksigner tool was not found."
+          if [ -z "$AAPT" ] || [ -z "$APKSIGNER" ]; then
+            echo "::error::Android build-tools (aapt/apksigner) were not found."
+            exit 1
+          fi
+          PACKAGE="$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -n 1)"
+          if [ "$PACKAGE" != "com.radolyn.ayugram.tolin" ]; then
+            echo "::error::Unexpected APK package id: $PACKAGE"
             exit 1
           fi
           "$APKSIGNER" verify --verbose "$APK"
-          echo "Verified APK: $APK"
+          echo "APK verification passed."
+          echo "Package: $PACKAGE"
+          echo "File: $APK"
+          du -h "$APK"
 
       - name: Upload verified APK
         uses: actions/upload-artifact@v7
         with:
-          name: Release APK
-          path: TMessagesProj/build/outputs/apk/afat/release/*.apk
+          name: AyuGramTolin-test-APK
+          path: TMessagesProj/build/outputs/apk/beta/debug/*.apk
           if-no-files-found: error
           retention-days: 14

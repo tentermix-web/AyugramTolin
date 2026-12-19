@@ -2237,7 +2237,7 @@ public class Theme {
 
         public String getName() {
             if ("Blue".equals(name)) {
-                return LocaleController.getString("ThemeClassic", R.string.ThemeClassic);
+                return "Sakura";
             } else if ("Dark Blue".equals(name)) {
                 return LocaleController.getString("ThemeDark", R.string.ThemeDark);
             } else if ("Arctic Blue".equals(name)) {
@@ -4331,7 +4331,7 @@ public class Theme {
         SharedPreferences themeConfig = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
 
         ThemeInfo themeInfo = new ThemeInfo();
-        themeInfo.name = "Sakura";
+        themeInfo.name = "Blue";
         themeInfo.assetName = "sakura.attheme";
         themeInfo.previewBackgroundColor = 0xfffffbfa;
         themeInfo.previewInColor = 0xffffffff;
@@ -4354,7 +4354,7 @@ public class Theme {
                 );
         sortAccents(themeInfo);
         themes.add(currentDayTheme = currentTheme = defaultTheme = themeInfo);
-        themesDict.put("Sakura", themeInfo);
+        themesDict.put("Blue", themeInfo);
 
         themeInfo = new ThemeInfo();
         themeInfo.name = "Dark Blue";

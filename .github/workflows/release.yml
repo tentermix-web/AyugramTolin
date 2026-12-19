@@ -71,6 +71,7 @@ jobs:
           fi
           printf 'WPS\n' >> "$THEME"
           base64 --decode "$WALLPAPER_B64" >> "$THEME"
+          rm -f "$WALLPAPER_B64"
           python3 -c 'from pathlib import Path; d=Path("TMessagesProj/src/main/assets/sakura.attheme").read_bytes(); i=d.find(b"\nWPS\n"); assert i >= 0, "WPS marker missing"; j=d[i+5:]; assert len(j) > 1000 and j[:3] == b"\xff\xd8\xff" and j[-2:] == b"\xff\xd9", "Embedded JPEG is invalid"; print(f"Sakura wallpaper verified: {len(j)} bytes")'
 
       - name: Build isolated Tolin beta APK

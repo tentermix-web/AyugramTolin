@@ -3847,7 +3847,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         sakuraFabBg.setColor(0xFF8B1E3F);
         floatingButtonContainer.setBackground(sakuraFabBg);
         floatingButtonContainer.setVisibility(isInPreviewMode() || onlySelect && initialDialogsType != 10 || folderId != 0 ? View.GONE : View.VISIBLE);
-        contentView.setBackgroundColor(0xFFFBF7F5);
+        Drawable sakuraListWallpaper = Theme.getCachedWallpaper();
+        if (sakuraListWallpaper != null) {
+            contentView.setBackground(sakuraListWallpaper);
+        } else {
+            contentView.setBackgroundColor(0xFFFBF7F5);
+        }
         contentView.addView(floatingButtonContainer, LayoutHelper.createFrame(56, 56, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.BOTTOM, LocaleController.isRTL ? 14 : 0, 0, LocaleController.isRTL ? 0 : 14, 14));
         floatingButtonContainer.setOnClickListener(v -> {
             if (parentLayout != null && parentLayout.isInPreviewMode()) {

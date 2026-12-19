@@ -1,6 +1,9 @@
 apply plugin: 'com.android.application'
 
 repositories {
+    // Prefer mirrors to avoid Maven Central rate limits during clean CI builds.
+    maven { url 'https://maven.aliyun.com/repository/central' }
+    maven { url 'https://maven.aliyun.com/repository/google' }
     mavenCentral()
     google()
 }

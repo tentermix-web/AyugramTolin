@@ -55,6 +55,74 @@ jobs:
           EOF
           echo "API_KEYS generated. No signing secret is required for this isolated debug build."
 
+      - name: Embed and verify Sakura wallpaper
+        shell: bash
+        run: |
+          set -euo pipefail
+          THEME="TMessagesProj/src/main/assets/sakura.attheme"
+          WALLPAPER_B64="TMessagesProj/src/main/assets/sakura-wallpaper.jpg.b64"
+          if [ ! -s "$THEME" ] || [ ! -s "$WALLPAPER_B64" ]; then
+            echo "::error::Sakura theme source or wallpaper asset is missing."
+            exit 1
+          fi
+          if grep -q '^WPS        run: ./gradlew --no-daemon --no-configuration-cache --no-parallel assembleBetaDebug --stacktrace
+
+      - name: Verify APK contents, package and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find TMessagesProj/build/outputs/apk/beta/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::Gradle completed without producing the expected betaDebug APK."
+            exit 1
+          fi
+          if [ ! -s "$APK" ]; then
+            echo "::error::APK file is empty."
+            exit 1
+          fi
+          unzip -tqq "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$AAPT" ] || [ -z "$APKSIGNER" ]; then
+            echo "::error::Android build-tools (aapt/apksigner) were not found."
+            exit 1
+          fi
+          PACKAGE="$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -n 1)"
+          if [ "$PACKAGE" != "com.radolyn.ayugram.tolin" ]; then
+            echo "::error::Unexpected APK package id: $PACKAGE"
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose "$APK"
+          echo "APK verification passed."
+          echo "Package: $PACKAGE"
+          echo "File: $APK"
+          du -h "$APK"
+
+      - name: Upload verified APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: AyuGramTolin-test-APK
+          path: TMessagesProj/build/outputs/apk/beta/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+ "$THEME"; then
+            echo "::error::Sakura theme already contains a wallpaper payload; refusing to append it twice."
+            exit 1
+          fi
+          printf 'WPS\n' >> "$THEME"
+          base64 --decode "$WALLPAPER_B64" >> "$THEME"
+          python3 - <<'PY'
+          from pathlib import Path
+          data = Path("TMessagesProj/src/main/assets/sakura.attheme").read_bytes()
+          marker = data.find(b"\nWPS\n")
+          if marker < 0:
+              raise SystemExit("WPS marker not found in Sakura theme")
+          image = data[marker + len(b"\nWPS\n"):]
+          if len(image) < 1000 or not image.startswith(b"\xff\xd8\xff") or not image.endswith(b"\xff\xd9"):
+              raise SystemExit("Embedded Sakura wallpaper is not a complete JPEG")
+          print(f"Sakura wallpaper verified: {len(image)} bytes")
+          PY
+
       - name: Build isolated Tolin beta APK
         run: ./gradlew --no-daemon --no-configuration-cache --no-parallel assembleBetaDebug --stacktrace
 

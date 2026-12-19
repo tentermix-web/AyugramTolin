@@ -1,96 +1,141 @@
 name: Build release APK
+
 on:
   push:
+    branches:
+      - sakura-prebuild
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Build and verify APK
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     env:
-      CCACHE_COMPILERCHECK: "%compiler% -dumpmachine; %compiler% -dumpversion"
-      CCACHE_NOHASHDIR: "true"
-      CCACHE_MAXSIZE: "10G"
-      CCACHE_HARDLINK: "true"
-      GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Xss4m"
+      GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Xss8m"
+
     steps:
-      - uses: actions/checkout@v3
+      - name: Checkout source
+        uses: actions/checkout@v4
         with:
           submodules: false
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: DamianReeves/write-file-action@master
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
-          path: ./API_KEYS
-          contents: |
-            APP_ID = 6
-            APP_HASH = eb06d4abfb49dc3eeb1aeb98ae0f581e
-            MAPS_V2_API = ${{ secrets.MAPS_KEY }}
-            
-            SIGNING_KEY_PASSWORD = ${{ secrets.CERT_KEY }}
-            SIGNING_KEY_ALIAS = ${{ secrets.CERT_KEY }}
-            SIGNING_KEY_STORE_PASSWORD = ${{ secrets.CERT_KEY }}
-          write-mode: overwrite
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
 
-      - name: Update packages
-        run: sudo apt-get update
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bison gcc make curl ninja-build unzip
 
-      - name: Setup Java
-        uses: actions/setup-java@v3
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-          cache: 'gradle'
-
-      - name: Cache Gradle Build
-        uses: actions/cache@v3
-        with:
-          path: |
-            ~/.gradle/caches/build-cache-*
-            ~/.gradle/buildOutputCleanup/cache.properties
-          key: gradle-builds-${{ github.sha }}
-          restore-keys: |
-            gradle-builds
-
-      - name: Set up ccache
-        uses: hendrikmuhs/ccache-action@v1.2
-        with:
-          key: ccache
-          restore-keys: ccache
-
-      - name: Setup Android SDK Tools
+      - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses > /dev/null || true
 
-      - name: Prepare Environment
+      - name: Restore and validate signing key
+        env:
+          SIGNING_KEYSTORE_FILE_IN_BASE64: ${{ secrets.SIGNING_KEYSTORE_FILE_IN_BASE64 }}
+          SIGNING_KEY_STORE_PASSWORD: ${{ secrets.SIGNING_KEY_STORE_PASSWORD }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          CERT_KEY: ${{ secrets.CERT_KEY }}
+          MAPS_KEY: ${{ secrets.MAPS_KEY }}
+        shell: bash
         run: |
-          echo "Removing large packages"
-          sudo apt-get update
-          sudo apt-get remove -y '^llvm-.*'
-          sudo apt-get remove -y 'php.*'
-          sudo apt-get remove -y '^mongodb-.*'
-          sudo apt-get remove -y '^mysql-.*'
-          sudo apt-get remove -y azure-cli firefox mono-devel libgl1-mesa-dri
-          sudo apt-get autoremove -y
-          sudo apt-get clean
-          
-          echo "Removing large directories"
-          sudo rm -rf /usr/share/dotnet/
-          sudo rm -rf /usr/local/graalvm/
-          sudo rm -rf /usr/local/.ghcup/
-          sudo rm -rf /usr/local/share/powershell
-          sudo rm -rf /usr/local/share/chromium
-          sudo rm -rf /usr/local/lib/node_modules
-          df -h
-          
-          sudo apt-get install bison gcc make curl ninja-build ccache -y
+          set -euo pipefail
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+          if [ -z "${SIGNING_KEYSTORE_FILE_IN_BASE64:-}" ]; then
+            echo "::error::Missing GitHub Actions secret SIGNING_KEYSTORE_FILE_IN_BASE64. Add the Base64 content of TMessagesProj/config/my-release.jks."
+            exit 1
+          fi
 
-      - name: Build with Gradle
-        run: ./gradlew assembleAfatRelease
+          STORE_PASSWORD="${SIGNING_KEY_STORE_PASSWORD:-${CERT_KEY:-}}"
+          KEY_PASSWORD="${SIGNING_KEY_PASSWORD:-${CERT_KEY:-}}"
 
-      - name: Upload
+          if [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Signing passwords are missing. Configure SIGNING_KEY_STORE_PASSWORD and SIGNING_KEY_PASSWORD (or legacy CERT_KEY)."
+            exit 1
+          fi
+
+          mkdir -p TMessagesProj/config
+          printf '%s' "$SIGNING_KEYSTORE_FILE_IN_BASE64" | base64 --decode > TMessagesProj/config/my-release.jks
+
+          if [ ! -s TMessagesProj/config/my-release.jks ]; then
+            echo "::error::Decoded keystore file is empty or invalid."
+            exit 1
+          fi
+
+          keytool -list -keystore TMessagesProj/config/my-release.jks -storepass "$STORE_PASSWORD" > /dev/null
+
+          KEY_ALIAS="${SIGNING_KEY_ALIAS:-}"
+          if [ -z "$KEY_ALIAS" ]; then
+            KEY_ALIAS="$(keytool -list -v -keystore TMessagesProj/config/my-release.jks -storepass "$STORE_PASSWORD" 2>/dev/null | awk -F': ' '/^Alias name:/{print $2; exit}')"
+          fi
+
+          if [ -z "$KEY_ALIAS" ]; then
+            echo "::error::Could not determine signing key alias. Configure SIGNING_KEY_ALIAS."
+            exit 1
+          fi
+
+          keytool -certreq \
+            -alias "$KEY_ALIAS" \
+            -keystore TMessagesProj/config/my-release.jks \
+            -storepass "$STORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -file "$RUNNER_TEMP/signing-check.csr" \
+            -dname "CN=Ayugram CI validation" > /dev/null
+          rm -f "$RUNNER_TEMP/signing-check.csr"
+
+          cat > API_KEYS <<EOF
+          APP_ID = 6
+          APP_HASH = eb06d4abfb49dc3eeb1aeb98ae0f581e
+          MAPS_V2_API = ${MAPS_KEY:-}
+          SIGNING_KEY_PASSWORD = $KEY_PASSWORD
+          SIGNING_KEY_ALIAS = $KEY_ALIAS
+          SIGNING_KEY_STORE_PASSWORD = $STORE_PASSWORD
+          EOF
+
+          KEY_SHA1="$(keytool -list -v -keystore TMessagesProj/config/my-release.jks -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" 2>/dev/null | awk -F': ' '/SHA1:/{print $2; exit}' | tr -d ':')"
+          if [ -n "$KEY_SHA1" ] && grep -qi "$KEY_SHA1" TMessagesProj/google-services.json; then
+            echo "Signing certificate fingerprint matches google-services.json."
+          else
+            echo "::warning::Signing certificate fingerprint was not found in google-services.json. Firebase OAuth/sign-in may not work until its SHA-1 fingerprint is registered."
+          fi
+
+          echo "Signing key restored and validated."
+
+      - name: Build universal release APK
+        run: ./gradlew --no-daemon --no-configuration-cache --no-parallel assembleAfatRelease --stacktrace
+
+      - name: Verify APK output
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find TMessagesProj/build/outputs/apk/afat/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::Gradle finished without producing an APK."
+            exit 1
+          fi
+          unzip -tqq "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::Android apksigner tool was not found."
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose "$APK"
+          echo "Verified APK: $APK"
+
+      - name: Upload verified APK
         uses: actions/upload-artifact@v4
         with:
           name: Release APK
           path: TMessagesProj/build/outputs/apk/afat/release/*.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -98,7 +98,7 @@ public abstract class AyuHistoryHook {
         ArrayList<TLRPC.Chat> deletedChats = new ArrayList<>();
         try {
             if (!usersToLoad.isEmpty()) {
-                messagesStorage.getUsersInternal(usersToLoad, someUsersFrom_usersAndChatsFromDeletedMessages);
+                messagesStorage.getUsersInternal(TextUtils.join(",", usersToLoad), someUsersFrom_usersAndChatsFromDeletedMessages);
             }
         } catch (Exception e2) {
             Log.e("AyuGram", String.valueOf(e2));

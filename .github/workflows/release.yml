@@ -19,13 +19,13 @@ jobs:
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: false
           fetch-depth: 0
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
@@ -85,10 +85,15 @@ jobs:
             -dname "CN=Ayugram CI validation" > /dev/null
           rm -f "$RUNNER_TEMP/signing-check.csr"
 
+          MAPS_VALUE="${MAPS_KEY:-$(python3 -c 'import json; d=json.load(open("TMessagesProj/google-services.json")); print(next((k["current_key"] for c in d.get("client",[]) for k in c.get("api_key",[]) if k.get("current_key")), ""))')}"
+          if [ -z "$MAPS_VALUE" ]; then
+            echo "::warning::MAPS_KEY is empty and no Google API key was found in google-services.json. Map features may not work."
+          fi
+
           cat > API_KEYS <<EOF
           APP_ID = 6
           APP_HASH = eb06d4abfb49dc3eeb1aeb98ae0f581e
-          MAPS_V2_API = ${MAPS_KEY:-}
+          MAPS_V2_API = $MAPS_VALUE
           SIGNING_KEY_PASSWORD = $KEY_PASSWORD
           SIGNING_KEY_ALIAS = $KEY_ALIAS
           SIGNING_KEY_STORE_PASSWORD = $STORE_PASSWORD
@@ -133,7 +138,7 @@ jobs:
           echo "Verified APK: $APK"
 
       - name: Upload verified APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Release APK
           path: TMessagesProj/build/outputs/apk/afat/release/*.apk

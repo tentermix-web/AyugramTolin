@@ -34,26 +34,35 @@ import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 /* loaded from: classes.dex */
 public abstract class AyuMessageUtils {
-    public static ArrayList deserializeMultiple(byte[] bArr, Function<NativeByteBuffer, TLObject> function) {
-        if (bArr == null || bArr.length == 0) {
-            return new ArrayList();
+    public static <T extends TLObject> ArrayList<T> deserializeMultiple(
+            byte[] serializedData,
+            Function<NativeByteBuffer, T> deserializer
+    ) {
+        ArrayList<T> result = new ArrayList<>();
+        if (serializedData == null || serializedData.length == 0 || deserializer == null) {
+            return result;
         }
+
+        NativeByteBuffer data = null;
         try {
-            NativeByteBuffer nativeByteBuffer = new NativeByteBuffer(bArr.length);
-            nativeByteBuffer.buffer.put(bArr);
-            nativeByteBuffer.rewind();
-            ArrayList arrayList = new ArrayList();
-            while (nativeByteBuffer.buffer.position() < nativeByteBuffer.buffer.limit()) {
-                TLObject tLObject = (TLObject) function.apply(nativeByteBuffer);
-                if (tLObject != null) {
-                    arrayList.add(tLObject);
+            data = new NativeByteBuffer(serializedData.length);
+            data.buffer.put(serializedData);
+            data.rewind();
+            while (data.buffer.hasRemaining()) {
+                T item = deserializer.apply(data);
+                if (item == null) {
+                    break;
                 }
+                result.add(item);
             }
-            return arrayList;
-        } catch (Exception unused) {
-            Log.e("AyuGram", "Failed to allocate buffer");
-            return new ArrayList();
+        } catch (Exception e) {
+            Log.e("AyuGram", "Failed to deserialize message data", e);
+        } finally {
+            if (data != null) {
+                data.reuse();
+            }
         }
+        return result;
     }
 
     public static void map(AyuMessageBase ayuMessageBase, TLRPC.Message tLRPC$Message, int i) {
@@ -161,14 +170,21 @@ public abstract class AyuMessageUtils {
         if (i != 0) {
             if (i == 2 || !TextUtils.isEmpty(str)) {
                 if (i == 2) {
+                    NativeByteBuffer data = null;
                     try {
-                        NativeByteBuffer nativeByteBuffer = new NativeByteBuffer(bArr2.length);
-                        nativeByteBuffer.put(ByteBuffer.wrap(bArr2));
-                        nativeByteBuffer.reuse();
-                        nativeByteBuffer.rewind();
-                        tLRPC$Message.media = TLRPC.MessageMedia.TLdeserialize(nativeByteBuffer, nativeByteBuffer.readInt32(false), false);
-                    } catch (Exception unused) {
-                        Log.e("AyuGram", "fake news sticker..");
+                        if (bArr2 == null || bArr2.length == 0) {
+                            return;
+                        }
+                        data = new NativeByteBuffer(bArr2.length);
+                        data.put(ByteBuffer.wrap(bArr2));
+                        data.rewind();
+                        tLRPC$Message.media = TLRPC.MessageMedia.TLdeserialize(data, data.readInt32(false), false);
+                    } catch (Exception e) {
+                        Log.e("AyuGram", "Failed to restore saved sticker media", e);
+                    } finally {
+                        if (data != null) {
+                            data.reuse();
+                        }
                     }
                     tLRPC$Message.stickerVerified = 1;
                     return;
@@ -257,17 +273,20 @@ public abstract class AyuMessageUtils {
                 ayuMessageBase.documentType = 0;
             } else if ((tLRPC$MessageMedia instanceof TLRPC.TL_messageMediaPhoto) && tLRPC$MessageMedia.photo != null) {
                 ayuMessageBase.documentType = 1;
-            } else if ((tLRPC$MessageMedia instanceof TLRPC.TL_messageMediaDocument) && tLRPC$MessageMedia.document != null && (MessageObject.isStickerMessage(message) || message.media.document.mime_type.equals("application/x-tgsticker"))) {
+            } else if ((tLRPC$MessageMedia instanceof TLRPC.TL_messageMediaDocument) && tLRPC$MessageMedia.document != null && (MessageObject.isStickerMessage(message) || TextUtils.equals(message.media.document.mime_type, "application/x-tgsticker"))) {
                 ayuMessageBase.documentType = 2;
                 ayuMessageBase.mimeType = message.media.document.mime_type;
                 try {
                     NativeByteBuffer nativeByteBuffer = new NativeByteBuffer(message.media.getObjectSize());
-                    message.media.serializeToStream(nativeByteBuffer);
-                    nativeByteBuffer.reuse();
-                    nativeByteBuffer.buffer.rewind();
-                    byte[] bArr = new byte[nativeByteBuffer.buffer.remaining()];
-                    nativeByteBuffer.buffer.get(bArr);
-                    ayuMessageBase.documentSerialized = bArr;
+                    try {
+                        message.media.serializeToStream(nativeByteBuffer);
+                        nativeByteBuffer.rewind();
+                        byte[] serializedMedia = new byte[nativeByteBuffer.buffer.remaining()];
+                        nativeByteBuffer.buffer.get(serializedMedia);
+                        ayuMessageBase.documentSerialized = serializedMedia;
+                    } finally {
+                        nativeByteBuffer.reuse();
+                    }
                 } catch (Exception e) {
                     Log.e("AyuGram", "fake news sticker", e);
                 }
@@ -374,28 +393,37 @@ public abstract class AyuMessageUtils {
     }
 
     public static byte[] serializeMultiple(ArrayList arrayList) {
-        if (arrayList == null || arrayList.size() == 0 || !AyuConfig.saveFormatting) {
-            return "".getBytes();
+        if (arrayList == null || arrayList.isEmpty() || !AyuConfig.saveFormatting) {
+            return new byte[0];
         }
+
+        NativeByteBuffer data = null;
         try {
-            NativeByteBuffer nativeByteBuffer = new NativeByteBuffer(arrayList.stream().mapToInt(new ToIntFunction() { // from class: com.radolyn.ayugram.proprietary.AyuMessageUtils$$ExternalSyntheticLambda0
-                @Override // java.util.function.ToIntFunction
-                public final int applyAsInt(Object obj) {
-                    return ((TLObject) obj).getObjectSize();
-                }
-            }).sum());
-            Iterator it = arrayList.iterator();
-            while (it.hasNext()) {
-                ((TLObject) it.next()).serializeToStream(nativeByteBuffer);
+            int size = arrayList.stream()
+                    .filter(item -> item instanceof TLObject)
+                    .mapToInt(item -> ((TLObject) item).getObjectSize())
+                    .sum();
+            if (size <= 0) {
+                return new byte[0];
             }
-            nativeByteBuffer.reuse();
-            nativeByteBuffer.rewind();
-            byte[] bArr = new byte[nativeByteBuffer.remaining()];
-            nativeByteBuffer.buffer.get(bArr);
-            return bArr;
-        } catch (Exception unused) {
-            Log.e("AyuGram", "Failed to allocate buffer for message entities");
-            return "".getBytes();
+
+            data = new NativeByteBuffer(size);
+            for (Object item : arrayList) {
+                if (item instanceof TLObject) {
+                    ((TLObject) item).serializeToStream(data);
+                }
+            }
+            data.rewind();
+            byte[] serialized = new byte[data.buffer.remaining()];
+            data.buffer.get(serialized);
+            return serialized;
+        } catch (Exception e) {
+            Log.e("AyuGram", "Failed to serialize message data", e);
+            return new byte[0];
+        } finally {
+            if (data != null) {
+                data.reuse();
+            }
         }
     }
 

@@ -1828,7 +1828,7 @@ public class PushListenerController {
                         PushListenerController.sendRegistrationToServer(getPushType(), null);
                         return;
                     }
-                    FirebaseMessaging.getInstance(firebaseApp).getToken()
+                    FirebaseMessaging.getInstance().getToken()
                             .addOnCompleteListener(task -> {
                                 SharedConfig.pushStringGetTimeEnd = SystemClock.elapsedRealtime();
                                 if (!task.isSuccessful()) {

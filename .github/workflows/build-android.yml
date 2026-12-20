@@ -1,0 +1,137 @@
+name: Build AyugramTolin Sakura modern test APK
+
+on:
+  push:
+    branches:
+      - modern-sakura-stable
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ayugramtolin-sakura-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and verify modern Sakura APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Xss8m"
+
+    steps:
+      - name: Checkout source and required submodules
+        uses: actions/checkout@v7
+        with:
+          ref: modern-sakura-stable
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bison gcc make curl ninja-build unzip
+
+      - name: Verify source configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -F 'APP_VERSION_NAME=13.2.2' gradle.properties
+          grep -F 'APP_PACKAGE=com.radolyn.ayugram.tolin' gradle.properties
+          grep -F 'public static final int LAYER = 233;' TMessagesProj/src/main/java/org/telegram/tgnet/TLRPC.java
+          grep -F 'themeInfo.assetName = "sakura.attheme";' TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
+          test -s TMessagesProj/src/main/assets/sakura.attheme
+          test -s TMessagesProj/src/main/assets/sakura-wallpaper.jpg.b64
+          python3 - <<'PY'
+          import json
+          app_id = "com.radolyn.ayugram.tolin"
+          data = json.load(open("TMessagesProj/google-services.json", encoding="utf-8"))
+          clients = data.get("client", [])
+          assert any(c.get("client_info", {}).get("android_client_info", {}).get("package_name") == app_id for c in clients), "Firebase has no client for " + app_id
+          print("Firebase client verified for " + app_id)
+          PY
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null || true
+
+      - name: Prepare API keys
+        shell: bash
+        run: |
+          set -euo pipefail
+          MAPS_VALUE="$(python3 -c 'import json; d=json.load(open("TMessagesProj/google-services.json")); print(next((k["current_key"] for c in d.get("client",[]) for k in c.get("api_key",[]) if k.get("current_key")), ""))')"
+          if [ -z "$MAPS_VALUE" ]; then
+            echo "::error::No Maps API key was found in google-services.json."
+            exit 1
+          fi
+          cat > API_KEYS <<EOF
+          APP_ID = 6
+          APP_HASH = "\"eb06d4abfb49dc3eeb1aeb98ae0f581e\""
+          MAPS_V2_API = "\"$MAPS_VALUE\""
+          EOF
+          echo "API_KEYS prepared for the test build."
+
+      - name: Embed and validate Sakura wallpaper
+        shell: bash
+        run: |
+          set -euo pipefail
+          THEME="TMessagesProj/src/main/assets/sakura.attheme"
+          WALLPAPER_B64="TMessagesProj/src/main/assets/sakura-wallpaper.jpg.b64"
+          if grep -q '^WPS$' "$THEME"; then
+            echo "::error::Sakura wallpaper payload is already present."
+            exit 1
+          fi
+          printf 'WPS\n' >> "$THEME"
+          base64 --decode "$WALLPAPER_B64" >> "$THEME"
+          python3 - <<'PY'
+          from pathlib import Path
+          data = Path("TMessagesProj/src/main/assets/sakura.attheme").read_bytes()
+          marker = data.find(b"\nWPS\n")
+          assert marker >= 0, "Sakura WPS marker missing"
+          jpeg = data[marker + 5:]
+          assert len(jpeg) > 1000 and jpeg[:3] == b"\xff\xd8\xff" and jpeg[-2:] == b"\xff\xd9", "Embedded Sakura JPEG is invalid"
+          print(f"Validated embedded Sakura JPEG ({len(jpeg)} bytes)")
+          PY
+
+      - name: Build lite beta debug APK
+        run: ./gradlew --no-daemon --no-configuration-cache --no-parallel :TMessagesProj:assembleLiteBetaDebug --stacktrace
+
+      - name: Verify APK contents, package, label, API layer and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find TMessagesProj/build/outputs/apk -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ] || [ ! -s "$APK" ]; then
+            echo "::error::Gradle produced no non-empty APK."
+            exit 1
+          fi
+          unzip -tqq "$APK"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          test -n "$APKSIGNER"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.radolyn.ayugram.tolin'"
+          printf '%s\n' "$BADGING" | grep -F "application-label:'AyugramTolin'"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          grep -F 'public static final int LAYER = 233;' TMessagesProj/src/main/java/org/telegram/tgnet/TLRPC.java
+          mkdir -p verified
+          cp "$APK" verified/AyugramTolin-Sakura-modern-test.apk
+          sha256sum verified/AyugramTolin-Sakura-modern-test.apk
+          du -h verified/AyugramTolin-Sakura-modern-test.apk
+
+      - name: Upload verified APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: AyugramTolin-Sakura-modern-test-APK
+          path: verified/AyugramTolin-Sakura-modern-test.apk
+          if-no-files-found: error
+          retention-days: 14

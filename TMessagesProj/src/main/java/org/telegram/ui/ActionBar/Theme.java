@@ -1550,7 +1550,7 @@ public class Theme {
 
         public String getName() {
             if ("Blue".equals(name)) {
-                return getString(R.string.ThemeClassic);
+                return "Sakura";
             } else if ("Dark Blue".equals(name)) {
                 return getString(R.string.ThemeDark);
             } else if ("Arctic Blue".equals(name)) {
@@ -3991,7 +3991,7 @@ public class Theme {
 
         ThemeInfo themeInfo = new ThemeInfo();
         themeInfo.name = "Blue";
-        themeInfo.assetName = "bluebubbles.attheme";
+        themeInfo.assetName = "sakura.attheme";
         themeInfo.previewBackgroundColor = 0xff95beec;
         themeInfo.previewInColor = 0xffffffff;
         themeInfo.previewOutColor = 0xffd0e6ff;

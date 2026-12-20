@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="2400" viewBox="0 0 1080 2400">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#fff8f8"/><stop offset=".42" stop-color="#f4e9eb"/><stop offset="1" stop-color="#ece8e9"/></linearGradient>
+ <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".02"/><stop offset=".55" stop-color="#fff" stop-opacity=".88"/><stop offset="1" stop-color="#fff" stop-opacity=".22"/></linearGradient>
+ <linearGradient id="mountain" x2=".25" y2="1"><stop stop-color="#b9aeb1"/><stop offset=".5" stop-color="#d9d0d1"/><stop offset="1" stop-color="#eee7e8"/></linearGradient>
+ <linearGradient id="petal" x2=".8" y2="1"><stop stop-color="#fff1f2"/><stop offset=".55" stop-color="#ef9cae"/><stop offset="1" stop-color="#c92e49"/></linearGradient>
+ <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#3a3033"/><stop offset=".5" stop-color="#9d3347"/><stop offset="1" stop-color="#312b30"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="25"/></filter>
+ <filter id="soft2"><feGaussianBlur stdDeviation="9"/></filter>
+ <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="2" seed="8"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .09"/></feComponentTransfer><feBlend in="SourceGraphic" mode="soft-light"/></filter>
+ <g id="flower">
+  <g fill="url(#petal)" stroke="#df7e91" stroke-width="1.5">
+   <ellipse cy="-18" rx="10" ry="19"/><ellipse transform="rotate(72)" cy="-18" rx="10" ry="19"/>
+   <ellipse transform="rotate(144)" cy="-18" rx="10" ry="19"/><ellipse transform="rotate(216)" cy="-18" rx="10" ry="19"/>
+   <ellipse transform="rotate(288)" cy="-18" rx="10" ry="19"/>
+  </g><circle r="7" fill="#c83a52"/><g stroke="#fff4e5" stroke-width="1.5"><path d="M0 0l-3 -12M0 0l7 -10M0 0l12 2M0 0l-9 7"/></g>
+ </g>
+ <g id="smallflower" transform="scale(.58)"><use href="#flower"/></g>
+ <g id="branch" fill="none" stroke="#563a3b" stroke-linecap="round">
+  <path d="M0 0 C90 50 120 130 195 170 S345 215 430 340" stroke-width="15"/>
+  <path d="M105 108 C80 40 38 18 18 -36 M177 160 C214 85 245 44 280 15 M240 190 C300 150 330 105 340 65 M326 266 C390 255 430 223 472 181" stroke-width="7"/>
+  <path d="M85 81 C24 104 7 145 -8 182 M194 163 C150 215 150 260 163 294 M345 267 C330 318 350 355 378 388" stroke-width="5"/>
+ </g>
+ <g id="petalShape"><path d="M0 0 C-18 -12 -13 -35 2 -42 C19 -34 21 -12 0 0Z" fill="#d52f4c"/><path d="M1 -5Q7 -24 2 -38" stroke="#f8b2bf" stroke-width="2" fill="none"/></g>
+</defs>
+<rect width="1080" height="2400" fill="url(#sky)"/>
+<g opacity=".52" filter="url(#soft)">
+ <ellipse cx="540" cy="840" rx="650" ry="220" fill="#fff"/>
+ <ellipse cx="530" cy="1280" rx="720" ry="260" fill="#fff"/>
+ <ellipse cx="500" cy="1860" rx="700" ry="280" fill="#fff"/>
+</g>
+<!-- distant snowy peak and layered mountains -->
+<path d="M-80 1000L130 760 245 842 430 580 560 710 710 560 880 820 1080 690 1170 1020V1490H-80Z" fill="#d5cacc" opacity=".58"/>
+<path d="M120 830L430 580 520 690 458 666 430 724 396 682 345 755 290 720 245 842Z" fill="#fff" opacity=".88"/>
+<path d="M-70 1240L135 1010 248 1104 430 830 575 1005 735 810 894 1035 1090 900 1180 1300V1770H-70Z" fill="url(#mountain)" opacity=".64"/>
+<path d="M-60 1480L190 1210 340 1325 495 1100 645 1310 800 1110 990 1330 1140 1230V1870H-60Z" fill="#c4b9bc" opacity=".37"/>
+<g fill="none" stroke="#fff" stroke-width="22" opacity=".55" filter="url(#soft2)">
+ <path d="M-30 1090Q250 920 440 1065T1090 1050"/><path d="M-30 1460Q250 1290 520 1430T1100 1390"/><path d="M-30 1830Q300 1660 570 1810T1110 1780"/>
+</g>
+<!-- pagoda on a misty rocky ridge -->
+<path d="M570 1410L740 1285 940 1390 1080 1535 1080 1750 510 1750Z" fill="#847679" opacity=".46"/>
+<g transform="translate(760 980)">
+ <path d="M-110 430L-45 390 35 390 110 430 90 452H-90Z" fill="#6b4548"/>
+ <path d="M-89 350L-135 378 -75 365 0 345 80 365 137 378 88 350Z" fill="url(#roof)"/>
+ <path d="M-76 350L-65 292 65 292 78 350Z" fill="#b84454" stroke="#4b3337" stroke-width="7"/>
+ <path d="M-107 298L-130 322 -65 309 0 289 67 309 132 322 108 298Z" fill="url(#roof)"/>
+ <path d="M-63 292L-51 225 51 225 64 292Z" fill="#b84454" stroke="#4b3337" stroke-width="6"/>
+ <path d="M-88 231L-106 250 -50 238 0 220 55 238 105 250 87 231Z" fill="url(#roof)"/>
+ <path d="M-45 225L-34 164 34 164 45 225Z" fill="#b84454" stroke="#4b3337" stroke-width="5"/>
+ <path d="M-66 170L-82 187 -30 177 0 160 32 177 82 187 66 170Z" fill="url(#roof)"/>
+ <path d="M-29 164L-23 112 23 112 29 164Z" fill="#b84454" stroke="#4b3337" stroke-width="4"/>
+ <path d="M-42 117L-57 132 -20 124 0 108 20 124 57 132 42 117Z" fill="url(#roof)"/>
+ <path d="M0 108V0" stroke="#4a3539" stroke-width="7"/><path d="M-8 11L0 -14 8 11" fill="#4a3539"/>
+ <g fill="#f4d9dc" opacity=".88"><rect x="-45" y="246" width="12" height="22"/><rect x="32" y="246" width="12" height="22"/><rect x="-58" y="316" width="14" height="24"/><rect x="44" y="316" width="14" height="24"/><rect x="-24" y="185" width="10" height="22"/><rect x="14" y="185" width="10" height="22"/></g>
+</g>
+<!-- distant trees -->
+<g fill="#68656a" opacity=".48">
+ <path d="M140 1650l18 -115 12 70 22 -98 9 145Z"/><path d="M104 1630l18 -45 15 39 17 -55 25 62Z"/>
+ <path d="M220 1760l15 -102 16 65 20 -98 14 130Z"/><path d="M970 1740l18 -130 15 84 23 -108 18 150Z"/>
+</g>
+<!-- fog veil -->
+<rect y="550" width="1080" height="1850" fill="url(#mist)" opacity=".45"/>
+<g filter="url(#soft)" opacity=".58" fill="#fff">
+ <ellipse cx="210" cy="980" rx="360" ry="80"/><ellipse cx="820" cy="1180" rx="390" ry="110"/>
+ <ellipse cx="440" cy="1600" rx="510" ry="120"/><ellipse cx="790" cy="2010" rx="450" ry="150"/>
+</g>
+<!-- cherry branches framing the composition -->
+<g transform="translate(-60 -40) rotate(7)"><use href="#branch"/></g>
+<g transform="translate(1080 10) scale(-1 1) rotate(6)"><use href="#branch"/></g>
+<g transform="translate(-60 1770) rotate(-28) scale(1.25)"><use href="#branch"/></g>
+<g transform="translate(1110 1970) scale(-1 1) rotate(-20)"><use href="#branch"/></g>
+<g transform="translate(260 80)">
+ <use href="#flower" transform="translate(30 65) scale(1.1)"/><use href="#flower" transform="translate(115 108) scale(.82)"/>
+ <use href="#flower" transform="translate(208 160) scale(.9)"/><use href="#flower" transform="translate(295 196) scale(.68)"/>
+ <use href="#smallflower" transform="translate(145 18)"/><use href="#smallflower" transform="translate(48 225)"/>
+</g>
+<g transform="translate(850 210)">
+ <use href="#flower" transform="translate(20 45) scale(.9)"/><use href="#flower" transform="translate(118 20) scale(.72)"/>
+ <use href="#smallflower" transform="translate(80 135)"/><use href="#flower" transform="translate(190 175) scale(1.05)"/>
+</g>
+<g transform="translate(70 2080)">
+ <use href="#flower" transform="translate(25 40) scale(1.1)"/><use href="#flower" transform="translate(138 95) scale(.8)"/>
+ <use href="#smallflower" transform="translate(210 8)"/><use href="#flower" transform="translate(250 160) scale(.9)"/>
+</g>
+<g transform="translate(780 2120)">
+ <use href="#flower" transform="translate(45 45) scale(1.05)"/><use href="#flower" transform="translate(155 95) scale(.8)"/>
+ <use href="#smallflower" transform="translate(220 8)"/><use href="#flower" transform="translate(280 155) scale(1.15)"/>
+</g>
+<!-- floating petals -->
+<g>
+ <use href="#petalShape" transform="translate(180 600) rotate(42) scale(.9)"/>
+ <use href="#petalShape" transform="translate(915 520) rotate(68) scale(.72)"/>
+ <use href="#petalShape" transform="translate(370 1130) rotate(-35) scale(.65)"/>
+ <use href="#petalShape" transform="translate(945 1390) rotate(55) scale(.9)"/>
+ <use href="#petalShape" transform="translate(170 1810) rotate(32) scale(.7)"/>
+ <use href="#petalShape" transform="translate(650 1950) rotate(-55) scale(.6)"/>
+ <use href="#petalShape" transform="translate(485 350) rotate(66) scale(.62)"/>
+ <use href="#petalShape" transform="translate(70 1320) rotate(-65) scale(.5)"/>
+ <use href="#petalShape" transform="translate(1000 850) rotate(20) scale(.5)"/>
+</g>
+<rect width="1080" height="2400" fill="transparent" filter="url(#paper)"/>
+</svg>

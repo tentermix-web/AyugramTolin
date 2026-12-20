@@ -24,6 +24,7 @@ public class BuildVars {
     public static boolean IS_LITE_VERSION = BuildConfig.FLAVOR.contains("lite");
     public static int BUILD_VERSION;
     public static String BUILD_VERSION_STRING;
+    public static String AYU_VERSION;
 
     private static final int EXTERA_APP_ID;
     private static final String EXTERA_APP_HASH;

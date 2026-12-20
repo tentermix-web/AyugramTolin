@@ -93,6 +93,7 @@ public abstract class BaseFragment {
     protected int currentAccount = UserConfig.selectedAccount;
 
     public View fragmentView;
+    private android.widget.ImageView sakuraWallpaperBackground;
     protected INavigationLayout parentLayout;
     protected ActionBar actionBar;
     /** Lightweight header of the simple glass screens, used instead of {@link #actionBar} when {@link #useSimpleActionBar()}. */
@@ -684,9 +685,72 @@ public abstract class BaseFragment {
 
     public void onUserLeaveHint() {}
 
+    private void updateSakuraWallpaperBackground() {
+        if (!(fragmentView instanceof android.widget.FrameLayout)) {
+            return;
+        }
+
+        android.widget.FrameLayout root = (android.widget.FrameLayout) fragmentView;
+        boolean useSakuraWallpaper = Theme.getCurrentTheme() != null
+                && "Blue".equals(Theme.getCurrentTheme().getKey())
+                && !Theme.isCurrentThemeDark()
+                && !"ChatActivity".equals(getClass().getSimpleName());
+
+        if (!useSakuraWallpaper) {
+            if (sakuraWallpaperBackground != null) {
+                if (sakuraWallpaperBackground.getParent() == root) {
+                    root.removeView(sakuraWallpaperBackground);
+                } else if (sakuraWallpaperBackground.getParent() instanceof android.view.ViewGroup) {
+                    ((android.view.ViewGroup) sakuraWallpaperBackground.getParent()).removeView(sakuraWallpaperBackground);
+                }
+                sakuraWallpaperBackground = null;
+                root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourceProvider));
+            }
+            return;
+        }
+
+        if (sakuraWallpaperBackground != null && sakuraWallpaperBackground.getParent() == root) {
+            return;
+        }
+
+        android.graphics.drawable.Drawable wallpaper = Theme.getCachedWallpaper();
+        if (wallpaper == null) {
+            return;
+        }
+
+        try {
+            if (sakuraWallpaperBackground != null && sakuraWallpaperBackground.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) sakuraWallpaperBackground.getParent()).removeView(sakuraWallpaperBackground);
+            }
+
+            android.graphics.drawable.Drawable drawable = wallpaper.getConstantState() != null
+                    ? wallpaper.getConstantState().newDrawable().mutate()
+                    : wallpaper.mutate();
+
+            android.widget.ImageView background = new android.widget.ImageView(fragmentView.getContext());
+            background.setImageDrawable(drawable);
+            background.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            background.setAlpha(0.62f);
+            background.setClickable(false);
+            background.setFocusable(false);
+            background.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            background.setContentDescription(null);
+
+            root.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            root.addView(background, 0, new android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT
+            ));
+            sakuraWallpaperBackground = background;
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
     @CallSuper
     public void onResume() {
         isPaused = false;
+        updateSakuraWallpaperBackground();
         if (actionBar != null) {
             actionBar.onResume();
         }

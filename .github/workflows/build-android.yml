@@ -35,6 +35,16 @@ jobs:
           java-version: "17"
           cache: gradle
 
+      - name: Set up Python for Chaquopy
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Verify Python toolchain
+        run: |
+          python3 --version
+          python3.11 --version
+
       - name: Install native build dependencies
         run: |
           sudo apt-get update
@@ -108,9 +118,9 @@ jobs:
           fi
           "$APKSIGNER" verify --verbose "$APK"
           echo "APK verification passed."
-          echo "Package: $PACKAGE
+          echo "Package: $PACKAGE"
           grep -q 'public static final int LAYER = 233;' TMessagesProj/src/main/java/org/telegram/tgnet/TLRPC.java
-          echo 'Telegram API layer source: 233'"
+          echo "Telegram API layer source: 233"
           echo "File: $APK"
           du -h "$APK"
 

@@ -1,9 +1,9 @@
-name: Build AyuGramTolin test APK
+name: Build AyugramTolin modern test APK
 
 on:
   push:
     branches:
-      - sakura-prebuild
+      - modern-ayu-fixes-ci
   workflow_dispatch:
 
 permissions:
@@ -108,7 +108,9 @@ jobs:
           fi
           "$APKSIGNER" verify --verbose "$APK"
           echo "APK verification passed."
-          echo "Package: $PACKAGE"
+          echo "Package: $PACKAGE
+          grep -q 'public static final int LAYER = 233;' TMessagesProj/src/main/java/org/telegram/tgnet/TLRPC.java
+          echo 'Telegram API layer source: 233'"
           echo "File: $APK"
           du -h "$APK"
 

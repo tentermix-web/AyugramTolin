@@ -105,7 +105,16 @@ jobs:
           import pathlib, sys
           data = pathlib.Path(sys.argv[1]).read_bytes()
           assert len(data) > 100_000, f"Wallpaper unexpectedly small: {len(data)} bytes"
-          assert data[:3] == b"\\xff\\xd8\\xff" and data[-2:] == b"\\xff\\xd9", "Invalid JPEG"
+          FORMAT_INFO="$(identify -format '%m %w %h' "$JPG")"
+          echo "Wallpaper format and dimensions: $FORMAT_INFO"
+          test "$FORMAT_INFO" = "JPEG 1080 2400"
+          python3 - "$JPG" <<'PY'
+          import pathlib, sys
+          data = pathlib.Path(sys.argv[1]).read_bytes()
+          assert len(data) > 100_000, f"Wallpaper unexpectedly small: {len(data)} bytes"
+          assert data.startswith(bytes.fromhex("ffd8ff")), "JPEG start marker is invalid"
+          print(f"Wallpaper JPEG validated: {len(data)} bytes")
+          PY
           print(f"Wallpaper JPEG validated: {len(data)} bytes")
           PY
           printf 'WPS\n' >> "$THEME"

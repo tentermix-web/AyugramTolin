@@ -14,6 +14,7 @@ import androidx.collection.LongSparseArray;
 import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.GoogleApiAvailability;
 import com.google.firebase.FirebaseApp;
+import com.google.firebase.FirebaseApp;
 import com.google.firebase.messaging.FirebaseMessaging;
 
 import org.json.JSONArray;
@@ -1821,8 +1822,13 @@ public class PushListenerController {
             Utilities.globalQueue.postRunnable(() -> {
                 try {
                     SharedConfig.pushStringGetTimeStart = SystemClock.elapsedRealtime();
-                    FirebaseApp.initializeApp(ApplicationLoader.applicationContext);
-                    FirebaseMessaging.getInstance().getToken()
+                    FirebaseApp firebaseApp = FirebaseApp.initializeApp(ApplicationLoader.applicationContext);
+                    if (firebaseApp == null) {
+                        SharedConfig.pushStringStatus = "__FIREBASE_NOT_CONFIGURED__";
+                        PushListenerController.sendRegistrationToServer(getPushType(), null);
+                        return;
+                    }
+                    FirebaseMessaging.getInstance(firebaseApp).getToken()
                             .addOnCompleteListener(task -> {
                                 SharedConfig.pushStringGetTimeEnd = SystemClock.elapsedRealtime();
                                 if (!task.isSuccessful()) {

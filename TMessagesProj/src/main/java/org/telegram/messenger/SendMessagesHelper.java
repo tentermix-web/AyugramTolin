@@ -2252,6 +2252,46 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         if (messages == null || messages.isEmpty()) {
             return 0;
         }
+
+        // --- AyuGram scheduled hook
+        if (AyuConfig.useScheduledMessages && !DialogObject.isEncryptedDialog(peer) && scheduleDateOrig == 0) {
+            scheduleDateOrig = ConnectionsManager.getInstance(currentAccount).getCurrentTime() + 10; // min t = 10 sec
+
+            // ..but here's the problem:
+            // "If the schedule_date is less than 10 seconds in the future, the message will be sent immediately, generating a normal updateNewMessage/updateNewChannelMessage."
+            // we have to ensure that we have a small window for an error
+            scheduleDateOrig += 1; // 1 sec
+
+            AyuState.setAutomaticallyScheduled(true, 1);
+        }
+        var scheduleDate = scheduleDateOrig;
+
+        var ayuForwardNeeded = AyuForwarder.isFullAyuForwardsNeeded(currentAccount, messages);
+        if (ayuForwardNeeded) {
+            new Thread(() -> {
+                try {
+                    AyuForwarder.forwardMessages(currentAccount, messages, peer, forwardFromMyName, hideCaption, notify, scheduleDate, replyToTopMsg);
+                } catch (Exception e) {
+                    Log.e("AyuGram", "Failed to forward messages", e);
+                }
+            }).start();
+            return 0;
+        }
+
+        var ayuIntelligentForwardNeeded = AyuForwarder.isAyuForwardNeeded(messages);
+        if (ayuIntelligentForwardNeeded) {
+            new Thread(() -> {
+                try {
+                    AyuForwarder.intelligentForward(currentAccount, messages, peer, forwardFromMyName, hideCaption, notify, scheduleDate, replyToTopMsg);
+                } catch (Exception e) {
+                    Log.e("AyuGram", "Failed to forward messages", e);
+                }
+            }).start();
+            return 0;
+        }
+
+        // --- AyuGram hook
+
         int sendResult = 0;
         long myId = getUserConfig().getClientUserId();
         boolean isChannel = false;

@@ -39626,6 +39626,7 @@ public class TLRPC {
         public boolean fake;
         public boolean gigagroup;
         public boolean noforwards;
+        public boolean ayuNoforwards;
         public boolean forum;
         public boolean collapsed_in_dialogs;
         public ArrayList<RestrictionReason> restriction_reason = new ArrayList<>();
@@ -53047,6 +53048,7 @@ public class TLRPC {
         public boolean background;
         public boolean clear_draft;
         public boolean noforwards;
+        public boolean ayuNoforwards;
         public boolean update_stickersets_order;
         public boolean invert_media;
         public boolean allow_paid_floodskip;
@@ -53139,6 +53141,7 @@ public class TLRPC {
         public boolean background;
         public boolean clear_draft;
         public boolean noforwards;
+        public boolean ayuNoforwards;
         public boolean update_stickersets_order;
         public boolean invert_media;
         public InputPeer peer;
@@ -55677,6 +55680,7 @@ public class TLRPC {
         public boolean background;
         public boolean clear_draft;
         public boolean noforwards;
+        public boolean ayuNoforwards;
         public boolean update_stickersets_order;
         public boolean invert_media;
         public InputPeer peer;
@@ -59372,6 +59376,7 @@ public class TLRPC {
         public boolean silent;
         public boolean post;
         public boolean from_scheduled;
+        public boolean ayuDeleted;
         public boolean legacy;
         public boolean reactions_are_possible;
         public boolean edit_hide;

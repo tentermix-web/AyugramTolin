@@ -7858,6 +7858,10 @@ public class AlertsCreator {
             count = selectedMessages[0].size() + selectedMessages[1].size();
         }
 
+        // --- AyuGram hook
+        FrameLayout ayuFrameLayout = null;
+        // --- AyuGram hook
+
         long dialogId;
         if (encryptedChat != null) {
             dialogId = DialogObject.makeEncryptedDialogId(encryptedChat.id);
@@ -8140,6 +8144,7 @@ public class AlertsCreator {
             } else if (!hasNotOut && myMessagesCount > 0 && hasNonDiceMessages) {
                 hasDeleteForAllCheck = true;
                 FrameLayout frameLayout = new FrameLayout(activity);
+                ayuFrameLayout = frameLayout;
                 CheckBoxCell cell = new CheckBoxCell(activity, 1, resourcesProvider);
                 cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
                 if (chat != null && hasNotOut) {
@@ -8201,6 +8206,7 @@ public class AlertsCreator {
             if (myMessagesCount > 0 && hasNonDiceMessages && (user == null || !UserObject.isDeleted(user))) {
                 hasDeleteForAllCheck = true;
                 FrameLayout frameLayout = new FrameLayout(activity);
+                ayuFrameLayout = frameLayout;
                 CheckBoxCell cell = new CheckBoxCell(activity, 1, resourcesProvider);
                 cell.setBackgroundDrawable(Theme.getSelectorDrawable(false));
                 if (canDeleteInbox) {
@@ -8245,6 +8251,15 @@ public class AlertsCreator {
                         }
 
                         ids.add(messageObject.getId());
+
+                        if (!keepLocally[0]) {
+                            AyuState.permitDeleteMessage(dialogId, messageObject.getId());
+                        } else {
+                            var prefs = new AyuSavePreferences(messageObject.messageOwner, currentAccount);
+                            prefs.setDialogId(dialogId);
+                            AyuMessagesController.getInstance().onMessageDeleted(prefs);
+                        }
+
                         if (encryptedChat != null && messageObject.messageOwner.random_id != 0 && messageObject.type != 10) {
                             if (random_ids == null) {
                                 random_ids = new ArrayList<>();
@@ -8277,6 +8292,17 @@ public class AlertsCreator {
                     ids = new ArrayList<>();
                     for (int b = 0; b < selectedMessages[a].size(); b++) {
                         ids.add(selectedMessages[a].keyAt(b));
+
+                        if (!keepLocally[0]) {
+                            AyuState.permitDeleteMessage(dialogId, selectedMessages[a].keyAt(b));
+                        } else {
+                            var val = selectedMessages[a].valueAt(b);
+                            if (val != null) {
+                                var prefs = new AyuSavePreferences(val.messageOwner, currentAccount);
+                                prefs.setDialogId(dialogId);
+                                AyuMessagesController.getInstance().onMessageDeleted(prefs);
+                            }
+                        }
                     }
                     ArrayList<Long> random_ids = null;
                     if (encryptedChat != null) {

@@ -5,6 +5,8 @@ import android.util.Pair;
 
 import com.exteragram.messenger.updater.UpdaterUtils;
 
+import com.radolyn.ayugram.AyuConstants;
+
 import org.telegram.tgnet.RequestDelegate;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;

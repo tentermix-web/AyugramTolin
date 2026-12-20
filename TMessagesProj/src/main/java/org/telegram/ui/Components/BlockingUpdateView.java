@@ -24,6 +24,8 @@ import androidx.annotation.NonNull;
 
 import com.exteragram.messenger.updater.UpdaterUtils;
 
+import com.radolyn.ayugram.AyuConstants;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLoader;

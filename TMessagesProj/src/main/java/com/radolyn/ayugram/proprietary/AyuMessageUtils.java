@@ -109,7 +109,7 @@ public abstract class AyuMessageUtils {
             tLRPC$TL_messageReplyHeader.flags = ayuMessageBase.replyFlags;
             tLRPC$TL_messageReplyHeader.reply_to_msg_id = ayuMessageBase.replyMessageId;
             tLRPC$TL_messageReplyHeader.reply_to_peer_id = messagesController.getPeer(ayuMessageBase.replyPeerId);
-            TLRPC.MessageReplyHeader tLRPC$TL_messageReplyHeader2 = tLRPC$Message.reply_to;
+            TLRPC.TL_messageReplyHeader tLRPC$TL_messageReplyHeader2 = tLRPC$Message.reply_to;
             tLRPC$TL_messageReplyHeader2.reply_to_top_id = ayuMessageBase.replyTopId;
             tLRPC$TL_messageReplyHeader2.forum_topic = ayuMessageBase.replyForumTopic;
         }
@@ -147,12 +147,12 @@ public abstract class AyuMessageUtils {
             ayuMessageBase.fwdDate = tLRPC$MessageFwdHeader2.date;
             ayuMessageBase.fwdPostAuthor = tLRPC$MessageFwdHeader2.post_author;
         }
-        TLRPC.MessageReplyHeader tLRPC$TL_messageReplyHeader = message.reply_to;
+        TLRPC.TL_messageReplyHeader tLRPC$TL_messageReplyHeader = message.reply_to;
         if (tLRPC$TL_messageReplyHeader != null) {
             ayuMessageBase.replyFlags = tLRPC$TL_messageReplyHeader.flags;
             ayuMessageBase.replyMessageId = tLRPC$TL_messageReplyHeader.reply_to_msg_id;
             ayuMessageBase.replyPeerId = MessageObject.getPeerId(tLRPC$TL_messageReplyHeader.reply_to_peer_id);
-            TLRPC.MessageReplyHeader tLRPC$TL_messageReplyHeader2 = message.reply_to;
+            TLRPC.TL_messageReplyHeader tLRPC$TL_messageReplyHeader2 = message.reply_to;
             ayuMessageBase.replyTopId = tLRPC$TL_messageReplyHeader2.reply_to_top_id;
             ayuMessageBase.replyForumTopic = tLRPC$TL_messageReplyHeader2.forum_topic;
         }
@@ -342,7 +342,7 @@ public abstract class AyuMessageUtils {
                 pathToAttach = pathToAttach2;
             }
         }
-        return processAttachment(pathToAttach, new File(AyuMessagesController.attachmentsPath(), AyuUtils.getFilename(tLObject, pathToAttach)));
+        return processAttachment(pathToAttach, new File(AyuMessagesController.attachmentsPath, AyuUtils.getFilename(tLObject, pathToAttach)));
     }
 
     private static File processAttachment(AyuSavePreferences ayuSavePreferences) {
@@ -353,7 +353,7 @@ public abstract class AyuMessageUtils {
         }
         if (pathToMessage.exists() || message.media.document == null) {
             if (pathToMessage.exists() || message.media.photo == null) {
-                return processAttachment(pathToMessage, new File(AyuMessagesController.attachmentsPath(), AyuUtils.getFilename(message, pathToMessage)));
+                return processAttachment(pathToMessage, new File(AyuMessagesController.attachmentsPath, AyuUtils.getFilename(message, pathToMessage)));
             }
             return processAttachment(ayuSavePreferences.getAccountId(), message.media.photo);
         }

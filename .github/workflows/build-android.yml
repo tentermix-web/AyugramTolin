@@ -50,7 +50,8 @@ jobs:
           grep -F 'public static final int LAYER = 233;' TMessagesProj/src/main/java/org/telegram/tgnet/TLRPC.java
           grep -F 'themeInfo.assetName = "sakura.attheme";' TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
           test -s TMessagesProj/src/main/assets/sakura.attheme
-          test -s TMessagesProj/src/main/assets/sakura-wallpaper.jpg.b64
+          test -s TMessagesProj/src/main/assets/sakura-wallpaper.svg
+          grep -F 'width="1080" height="2400"' TMessagesProj/src/main/assets/sakura-wallpaper.svg
           python3 - <<'PY'
           import json
           app_id = "com.radolyn.ayugram.tolin"

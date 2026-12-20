@@ -59,7 +59,7 @@ public abstract class AyuHistoryHook {
                 if (groupedMessagesId != 0) {
                     messageGroupsIds.add(Long.valueOf(groupedMessagesId));
                 }
-                TLRPC.MessageReplyHeader tLRPC$TL_messageReplyHeader = map.reply_to;
+                TLRPC.TL_messageReplyHeader tLRPC$TL_messageReplyHeader = map.reply_to;
                 if (tLRPC$TL_messageReplyHeader != null) {
                     replyToMessageIds.add(Integer.valueOf(tLRPC$TL_messageReplyHeader.reply_to_msg_id));
                 }
@@ -73,7 +73,7 @@ public abstract class AyuHistoryHook {
                 if (!TextUtils.isEmpty(deletedMessageFull2.message.text) || !TextUtils.isEmpty(deletedMessageFull2.message.mediaPath) || deletedMessageFull2.message.documentSerialized != null) {
                     if (!longSparseArray.containsKey(deletedMessageFull2.message.messageId)) {
                         TLRPC.TL_message map2 = map(deletedMessageFull2, currentAccount);
-                        TLRPC.MessageReplyHeader tLRPC$TL_messageReplyHeader2 = map2.reply_to;
+                        TLRPC.TL_messageReplyHeader tLRPC$TL_messageReplyHeader2 = map2.reply_to;
                         if (tLRPC$TL_messageReplyHeader2 != null) {
                             replyToMessageIds.add(Integer.valueOf(tLRPC$TL_messageReplyHeader2.reply_to_msg_id));
                         }
@@ -150,7 +150,7 @@ public abstract class AyuHistoryHook {
         Iterator<MessageObject> it3 = messArr.iterator();
         while (it3.hasNext()) {
             MessageObject messageObject2 = it3.next();
-            TLRPC.MessageReplyHeader tLRPC$TL_messageReplyHeader3 = messageObject2.messageOwner.reply_to;
+            TLRPC.TL_messageReplyHeader tLRPC$TL_messageReplyHeader3 = messageObject2.messageOwner.reply_to;
             if (tLRPC$TL_messageReplyHeader3 != null) {
                 MessageObject messageObject3 = (MessageObject) messagesDict[0].get(tLRPC$TL_messageReplyHeader3.reply_to_msg_id);
                 if (messageObject3 == null) {

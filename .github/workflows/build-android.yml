@@ -75,10 +75,10 @@ jobs:
           {
             printf 'APP_ID = 6\n'
             printf 'APP_HASH = "%s"\n' 'eb06d4abfb49dc3eeb1aeb98ae0f581e'
-            printf 'MAPS_V2_API = "%s"\n' "$MAPS_VALUE"
+            printf 'MAPS_V2_API = %s\n' "$MAPS_VALUE"
           } > API_KEYS
           grep -Fx 'APP_HASH = "eb06d4abfb49dc3eeb1aeb98ae0f581e"' API_KEYS
-          grep -Fx "MAPS_V2_API = \"$MAPS_VALUE\"" API_KEYS
+          grep -Fx "MAPS_V2_API = $MAPS_VALUE" API_KEYS
           echo "API_KEYS prepared and quote format verified."
 
       - name: Embed and validate Sakura wallpaper

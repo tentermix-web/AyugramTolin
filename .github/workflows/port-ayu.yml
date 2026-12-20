@@ -48,12 +48,16 @@ jobs:
           mapfile -t CONFLICTS < <(git diff --name-only --diff-filter=U)
           echo "Unresolved file-level conflicts: ${#CONFLICTS[@]}"
           if [ "${#CONFLICTS[@]}" -gt 0 ]; then
-            printf '%s\n' "${CONFLICTS[@]}" | tee "$RUNNER_TEMP/merge-conflicts.txt"
-            # Keep the modern Telegram implementation for files with unresolved
-            # conflicts; non-conflicting Ayu hunks have already been applied by -X ours.
+            printf '%s\\n' "${CONFLICTS[@]}" | tee "$RUNNER_TEMP/merge-conflicts.txt"
+            # Prefer the modern implementation when it still exists. If the
+            # modern source deleted/replaced an old path, keep that deletion.
             for file in "${CONFLICTS[@]}"; do
-              git checkout --ours -- "$file"
-              git add -- "$file"
+              if git cat-file -e "HEAD:$file" 2>/dev/null; then
+                git checkout --ours -- "$file"
+                git add -- "$file"
+              else
+                git rm -f -- "$file"
+              fi
             done
           fi
 

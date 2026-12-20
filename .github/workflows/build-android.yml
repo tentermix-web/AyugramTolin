@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: ayugramtolin-sakura-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -39,7 +39,7 @@ jobs:
       - name: Install native build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bison gcc make curl ninja-build unzip
+          sudo apt-get install -y bison gcc make curl ninja-build unzip librsvg2-bin imagemagick
 
       - name: Verify source configuration
         shell: bash
@@ -81,27 +81,35 @@ jobs:
           grep -Fx "MAPS_V2_API = $MAPS_VALUE" API_KEYS
           echo "API_KEYS prepared and quote format verified."
 
-      - name: Embed and validate Sakura wallpaper
+      - name: Render and embed high-resolution Sakura wallpaper
         shell: bash
         run: |
           set -euo pipefail
           THEME="TMessagesProj/src/main/assets/sakura.attheme"
-          WALLPAPER_B64="TMessagesProj/src/main/assets/sakura-wallpaper.jpg.b64"
-          if grep -q '^WPS$' "$THEME"; then
-            echo "::error::Sakura wallpaper payload is already present."
+          SVG="TMessagesProj/src/main/assets/sakura-wallpaper.svg"
+          PNG="/tmp/ayugramtolin-sakura.png"
+          JPG="/tmp/ayugramtolin-sakura.jpg"
+          if [ ! -s "$THEME" ] || [ ! -s "$SVG" ]; then
+            echo "::error::Sakura theme or vector wallpaper source is missing."
             exit 1
           fi
-          printf 'WPS\n' >> "$THEME"
-          base64 --decode "$WALLPAPER_B64" >> "$THEME"
-          python3 - <<'PY'
-          from pathlib import Path
-          data = Path("TMessagesProj/src/main/assets/sakura.attheme").read_bytes()
-          marker = data.find(b"\nWPS\n")
-          assert marker >= 0, "Sakura WPS marker missing"
-          jpeg = data[marker + 5:]
-          assert len(jpeg) > 1000 and jpeg[:3] == b"\xff\xd8\xff" and jpeg[-2:] == b"\xff\xd9", "Embedded Sakura JPEG is invalid"
-          print(f"Validated embedded Sakura JPEG ({len(jpeg)} bytes)")
+          if grep -q '^WPS$' "$THEME"; then
+            echo "::error::Sakura theme already contains a wallpaper payload; refusing to append twice."
+            exit 1
+          fi
+          rsvg-convert --format=png --width=1080 --height=2400 --output "$PNG" "$SVG"
+          convert "$PNG" -sampling-factor 4:4:4 -quality 92 "$JPG"
+          identify -format 'Rendered Sakura wallpaper: %wx%h, %b\n' "$JPG"
+          python3 - "$JPG" <<'PY'
+          import pathlib, sys
+          data = pathlib.Path(sys.argv[1]).read_bytes()
+          assert len(data) > 100_000, f"Wallpaper unexpectedly small: {len(data)} bytes"
+          assert data[:3] == b"\\xff\\xd8\\xff" and data[-2:] == b"\\xff\\xd9", "Invalid JPEG"
+          print(f"Wallpaper JPEG validated: {len(data)} bytes")
           PY
+          printf 'WPS\n' >> "$THEME"
+          cat "$JPG" >> "$THEME"
+          echo "High-resolution Sakura wallpaper embedded into the built-in Blue/Sakura theme."
 
       - name: Build lite beta debug APK
         run: ./gradlew --no-daemon --no-configuration-cache --no-parallel :TMessagesProj:assembleLiteBetaDebug --stacktrace

@@ -60,15 +60,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          {
-            printf 'APP_ID = 6\n'
-            printf 'APP_HASH = "%s"\n' 'eb06d4abfb49dc3eeb1aeb98ae0f581e'
-            printf 'MAPS_V2_API = \n'
-          } > API_KEYS
-          grep -Fx 'APP_ID = 6' API_KEYS
-          grep -Fx 'APP_HASH = "eb06d4abfb49dc3eeb1aeb98ae0f581e"' API_KEYS
-          grep -Fx 'MAPS_V2_API =' API_KEYS
-          echo "API key file syntax verified. Firebase is not configured for this fork."
+          cat > API_KEYS <<'EOF'
+          APP_ID = 6
+          APP_HASH = "eb06d4abfb49dc3eeb1aeb98ae0f581e"
+          MAPS_V2_API = ""
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          props = {}
+          for raw in Path("API_KEYS").read_text(encoding="utf-8").splitlines():
+              if "=" in raw:
+                  key, value = raw.split("=", 1)
+                  props[key.strip()] = value.strip()
+          assert props.get("APP_ID") == "6"
+          assert props.get("APP_HASH") == '"eb06d4abfb49dc3eeb1aeb98ae0f581e"'
+          assert props.get("MAPS_V2_API") == '""'
+          print("API_KEYS verified: APP_ID, APP_HASH and empty MAPS_V2_API resource.")
+          PY
+          echo "Firebase is not configured for this fork; FCM token requests are safely disabled."
 
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses > /dev/null || true

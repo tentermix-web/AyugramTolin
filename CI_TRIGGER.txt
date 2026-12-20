@@ -1,1 +1,1 @@
-Initial CI trigger for modern-sakura-stable.
+Trigger build after fixing API_KEYS quoting and resValue formatting. Updated 2026-12-20.

@@ -100,27 +100,18 @@ jobs:
           fi
           rsvg-convert --format=png --width=1080 --height=2400 --output "$PNG" "$SVG"
           convert "$PNG" -sampling-factor 4:4:4 -quality 92 "$JPG"
-          identify -format 'Rendered Sakura wallpaper: %wx%h, %b\n' "$JPG"
-          python3 - "$JPG" <<'PY'
-          import pathlib, sys
-          data = pathlib.Path(sys.argv[1]).read_bytes()
-          assert len(data) > 100_000, f"Wallpaper unexpectedly small: {len(data)} bytes"
           FORMAT_INFO="$(identify -format '%m %w %h' "$JPG")"
           echo "Wallpaper format and dimensions: $FORMAT_INFO"
           test "$FORMAT_INFO" = "JPEG 1080 2400"
-          python3 - "$JPG" <<'PY'
-          import pathlib, sys
-          data = pathlib.Path(sys.argv[1]).read_bytes()
-          assert len(data) > 100_000, f"Wallpaper unexpectedly small: {len(data)} bytes"
-          assert data.startswith(bytes.fromhex("ffd8ff")), "JPEG start marker is invalid"
-          print(f"Wallpaper JPEG validated: {len(data)} bytes")
-          PY
-          print(f"Wallpaper JPEG validated: {len(data)} bytes")
-          PY
+          SIZE_BYTES="$(stat -c '%s' "$JPG")"
+          echo "Wallpaper size: $SIZE_BYTES bytes"
+          test "$SIZE_BYTES" -gt 100000
+          JPEG_MAGIC="$(od -An -tx1 -N3 "$JPG" | tr -d ' \n')"
+          test "$JPEG_MAGIC" = "ffd8ff"
           printf 'WPS\n' >> "$THEME"
           cat "$JPG" >> "$THEME"
-          echo "High-resolution Sakura wallpaper embedded into the built-in Blue/Sakura theme."
-
+          echo "High-resolution Sakura wallpaper embedded successfully."
+          
       - name: Build lite beta debug APK
         run: ./gradlew --no-daemon --no-configuration-cache --no-parallel :TMessagesProj:assembleLiteBetaDebug --stacktrace
 

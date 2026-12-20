@@ -79,13 +79,13 @@ jobs:
           python3 -c 'from pathlib import Path; d=Path("TMessagesProj/src/main/assets/sakura.attheme").read_bytes(); i=d.find(b"\nWPS\n"); assert i >= 0, "WPS marker missing"; j=d[i+5:]; assert len(j) > 1000 and j[:3] == b"\xff\xd8\xff" and j[-2:] == b"\xff\xd9", "Embedded JPEG is invalid"; print(f"Sakura wallpaper verified: {len(j)} bytes")'
 
       - name: Build isolated Tolin beta APK
-        run: ./gradlew --no-daemon --no-configuration-cache --no-parallel assembleBetaDebug --stacktrace
+        run: ./gradlew --no-daemon --no-configuration-cache --no-parallel assembleLiteAndFullBetaDebug --stacktrace
 
       - name: Verify APK contents, package and signature
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find TMessagesProj/build/outputs/apk/beta/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          APK="$(find TMessagesProj/build/outputs/apk -type f -name '*.apk' -print -quit)"
           if [ -z "$APK" ]; then
             echo "::error::Gradle completed without producing the expected betaDebug APK."
             exit 1
@@ -118,6 +118,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: AyuGramTolin-test-APK
-          path: TMessagesProj/build/outputs/apk/beta/debug/*.apk
+          path: TMessagesProj/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
